@@ -1,0 +1,55 @@
+name: Build Windows EXE (Nuitka)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi uvicorn playwright nuitka zstandard
+
+      - name: Build EXE with Nuitka
+        run: |
+          python -m nuitka `
+            --onefile `
+            --standalone `
+            --assume-yes-for-downloads `
+            --include-data-dir=templates=templates `
+            --output-filename=sdamgia_app.exe `
+            main.py
+
+      - name: Print SHA-256
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash sdamgia_app.exe -Algorithm SHA256).Hash.ToLower()
+          Write-Host "SHA256=$hash"
+          echo "SHA256=$hash" >> $env:GITHUB_ENV
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdamgia_app-windows
+          path: sdamgia_app.exe
+
+      - name: Create GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: sdamgia_app.exe
+          body: "SHA256: `${{ env.SHA256 }}`"

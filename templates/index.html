@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SdamGIA — Ответы</title>
+<style>
+  :root {
+    --milk: #FAF3EA;
+    --cream: #FFFDF9;
+    --choc: #3B2416;
+    --mocha: #6F4E37;
+    --latte: #E6D5C3;
+    --muted: #8C7362;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: var(--milk); color: var(--choc);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex; justify-content: center; padding: 48px 16px;
+  }
+  .wrap { width: 100%; max-width: 780px; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+  .bar {
+    display: flex; gap: 10px; background: var(--cream);
+    border: 1px solid var(--latte); border-radius: 14px; padding: 8px;
+    box-shadow: 0 4px 20px rgba(59,36,22,0.05);
+  }
+  input {
+    flex: 1; border: none; outline: none; background: transparent;
+    color: var(--choc); font-size: 14px; padding: 8px 10px;
+  }
+  input::placeholder { color: var(--muted); }
+  button {
+    background: var(--choc); color: var(--cream);
+    border: none; border-radius: 10px; padding: 10px 18px;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+  }
+  button:hover { background: var(--mocha); }
+  button:disabled { opacity: 0.55; cursor: wait; }
+  .card {
+    margin-top: 20px; background: var(--cream);
+    border: 1px solid var(--latte); border-radius: 14px;
+    padding: 18px 20px; display: none;
+  }
+  .meta {
+    font-size: 13px; color: var(--mocha); font-weight: 600;
+    padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--latte);
+  }
+  .sec-title {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); font-weight: 700; margin: 14px 0 8px;
+  }
+  .sec-title:first-child { margin-top: 0; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .item {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--milk); border-radius: 9px; padding: 8px 10px; font-size: 14px;
+  }
+  .num { color: var(--muted); font-weight: 600; min-width: 24px; }
+  .ans { font-weight: 600; word-break: break-word; }
+  .empty { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .p2-list { display: flex; flex-direction: column; gap: 12px; }
+  .p2-card {
+    background: var(--milk); border: 1px solid var(--latte);
+    border-radius: 12px; padding: 12px;
+  }
+  .p2-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .p2-num { font-size: 14px; font-weight: 700; color: var(--choc); }
+  .copy-img {
+    background: var(--cream); color: var(--choc);
+    border: 1px solid var(--latte); padding: 5px 12px; font-size: 12px; border-radius: 8px;
+  }
+  .copy-img:hover { background: var(--latte); }
+  .p2-img {
+    width: 100%; height: auto; display: block;
+    border-radius: 8px; border: 1px solid var(--latte); background: #fff;
+  }
+  .toast-box {
+    position: fixed; top: 18px; right: 18px; z-index: 999;
+    display: flex; flex-direction: column; gap: 8px; max-width: 320px;
+  }
+  .toast {
+    background: #FFFDF9; border: 1px solid #D9A79C; border-left: 4px solid #9E2A2B;
+    color: var(--choc); border-radius: 10px; padding: 10px 14px;
+    font-size: 13px; box-shadow: 0 6px 20px rgba(59,36,22,0.12);
+    animation: toastIn .22s ease-out forwards;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .toast.hide { opacity: 0; transform: translateX(18px); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .toast b { color: #9E2A2B; display: block; margin-bottom: 2px; }
+  .toast.info { border-color: #C9B29B; border-left-color: #4A2C1A; }
+  .toast.info b { color: #4A2C1A; }
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(59, 36, 22, 0.42);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #FFFDF9; border: 1px solid var(--border); border-radius: 16px;
+    max-width: 440px; width: 100%; padding: 22px 24px;
+    box-shadow: 0 16px 40px rgba(59, 36, 22, 0.22);
+  }
+  .modal h2 { margin: 0 0 8px; font-size: 18px; color: var(--choc); }
+  .modal p { margin: 0 0 14px; font-size: 14px; color: #5C4332; line-height: 1.45; }
+  .modal code {
+    display: block; background: #F5EDE4; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 12.5px; margin-bottom: 16px;
+    color: var(--choc); user-select: all;
+  }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-sec {
+    background: #EFE4D8; color: var(--choc); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px; font-size: 14px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="toast-box" id="toasts"></div>
+<div class="modal-bg" id="browserModal">
+  <div class="modal">
+    <h2>Не установлен браузер</h2>
+    <p>Для работы парсера нужен Chromium от Playwright. Нажми кнопку ниже, чтобы скачать его автоматически, или выполни в терминале:</p>
+    <code>playwright install chromium</code>
+    <div class="modal-actions">
+      <button class="btn-sec" id="closeBrowserModal" type="button">Закрыть</button>
+      <button id="installBrowserBtn" type="button">Скачать браузер</button>
+    </div>
+  </div>
+</div>
+<div class="wrap">
+  <h1>SdamGIA Парсер</h1>
+  <p class="sub">Вставь ссылку на вариант ОГЭ или ЕГЭ — получишь ответы</p>
+  <form class="bar" id="f">
+    <input id="url" type="url" required placeholder="https://oge.sdamgia.ru/test?id=83698578">
+    <button id="btn" type="submit">Достать</button>
+  </form>
+  <div class="card" id="card">
+    <div class="meta"><span id="subj"></span></div>
+    <div id="list"></div>
+  </div>
+</div>
+<script>
+const f = document.getElementById('f');
+const btn = document.getElementById('btn');
+const card = document.getElementById('card');
+const list = document.getElementById('list');
+const subj = document.getElementById('subj');
+const toasts = document.getElementById('toasts');
+
+function showToast(title, msg, type = 'error') {
+  const t = document.createElement('div');
+  t.className = type === 'info' ? 'toast info' : 'toast';
+  t.innerHTML = `<b>${title}</b><span>${msg}</span>`;
+  toasts.appendChild(t);
+  setTimeout(() => {
+    t.classList.add('hide');
+    setTimeout(() => t.remove(), 260);
+  }, 6000);
+}
+
+fetch('/api/update').then(r => r.json()).then(d => {
+  if (d.has_update) {
+    const link = d.url ? `<a href="${d.url}" target="_blank" style="color:inherit;text-decoration:underline;">Скачать обновление</a>` : 'Доступно обновление';
+    showToast(`Доступна новая версия ${d.version}`, link, 'info');
+  }
+}).catch(() => {});
+
+const browserModal = document.getElementById('browserModal');
+const installBrowserBtn = document.getElementById('installBrowserBtn');
+document.getElementById('closeBrowserModal').onclick = () => browserModal.classList.remove('open');
+
+fetch('/api/browser-status').then(r => r.json()).then(d => {
+  if (!d.installed) browserModal.classList.add('open');
+}).catch(() => {});
+
+installBrowserBtn.onclick = async () => {
+  installBrowserBtn.disabled = true;
+  installBrowserBtn.textContent = 'Скачиваем...';
+  try {
+    const r = await fetch('/api/install-browser', {method: 'POST'});
+    const d = await r.json();
+    if (d.ok) {
+      browserModal.classList.remove('open');
+      showToast('Готово', 'Браузер Chromium установлен', 'info');
+    } else {
+      showToast('Ошибка установки', d.error || 'Не удалось скачать браузер');
+    }
+  } catch (e) {
+    showToast('Ошибка установки', e.message || 'Сбой запроса');
+  } finally {
+    installBrowserBtn.disabled = false;
+    installBrowserBtn.textContent = 'Скачать браузер';
+  }
+};
+
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  toasts.innerHTML = '';
+  card.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Парсим...';
+  try {
+    const r = await fetch('/api/parse', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url: document.getElementById('url').value.trim()})
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Неизвестная ошибка, связанная с сайтом');
+    if (data.warnings && data.warnings.length) {
+      data.warnings.forEach(w => showToast('Проверка', w));
+    }
+    subj.textContent = data.subject;
+    list.innerHTML = '';
+
+    const p1 = data.items.filter(it => it.part === 1);
+    const p2 = data.items.filter(it => it.part === 2);
+
+    if (p1.length) {
+      const h = document.createElement('div');
+      h.className = 'sec-title';
+      h.textContent = 'Часть 1';
+      list.appendChild(h);
+      const grid = document.createElement('div');
+      grid.className = 'list';
+      p1.forEach(it => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `<span class="num">${it.num}.</span><span class="${it.answer ? 'ans' : 'empty'}">${it.answer || 'нет ответа'}</span>`;
+        grid.appendChild(div);
+      });
+      list.appendChild(grid);
+    }
+
+    if (p2.length) {
+      const h = document.createElement('div');
+      h.className = 'sec-title';
+      h.textContent = 'Часть 2';
+      list.appendChild(h);
+      const wrap2 = document.createElement('div');
+      wrap2.className = 'p2-list';
+      p2.forEach(it => {
+        const box = document.createElement('div');
+        box.className = 'p2-card';
+        const head = document.createElement('div');
+        head.className = 'p2-head';
+        const num = document.createElement('span');
+        num.className = 'p2-num';
+        num.textContent = `Номер ${it.num}`;
+        head.appendChild(num);
+        if (it.image) {
+          const btnCopy = document.createElement('button');
+          btnCopy.type = 'button';
+          btnCopy.className = 'copy-img';
+          btnCopy.textContent = 'Копировать';
+          btnCopy.onclick = async () => {
+            try {
+              const res = await fetch(it.image);
+              const blob = await res.blob();
+              await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+              btnCopy.textContent = 'Скопировано';
+              setTimeout(() => btnCopy.textContent = 'Копировать', 1200);
+            } catch (err) {
+              showToast('Буфер обмена', 'Не удалось скопировать картинку');
+            }
+          };
+          head.appendChild(btnCopy);
+        }
+        box.appendChild(head);
+        if (it.image) {
+          const img = document.createElement('img');
+          img.className = 'p2-img';
+          img.src = it.image;
+          box.appendChild(img);
+        } else {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = 'не удалось снять скриншот';
+          box.appendChild(empty);
+        }
+        wrap2.appendChild(box);
+      });
+      list.appendChild(wrap2);
+    }
+    card.style.display = 'block';
+  } catch (ex) {
+    showToast('Ошибка', ex.message || 'Неизвестная ошибка, связанная с сайтом');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Достать';
+  }
+};
+</script>
+</body>
+</html>
