@@ -54,7 +54,7 @@
     color: var(--muted); font-weight: 700; margin: 14px 0 8px;
   }
   .sec-title:first-child { margin-top: 0; }
-  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-auto-columns: minmax(140px, 1fr); gap: 8px; }
   .item {
     display: flex; align-items: center; gap: 8px;
     background: var(--milk); border-radius: 9px; padding: 8px 10px; font-size: 14px;
@@ -104,20 +104,27 @@
   }
   .modal-bg.open { display: flex; }
   .modal {
-    background: #FFFDF9; border: 1px solid var(--border); border-radius: 16px;
-    max-width: 440px; width: 100%; padding: 22px 24px;
+    background: #FFFDF9; border: 1px solid var(--latte); border-radius: 16px;
+    max-width: 480px; width: 100%; padding: 22px 24px;
     box-shadow: 0 16px 40px rgba(59, 36, 22, 0.22);
   }
   .modal h2 { margin: 0 0 8px; font-size: 18px; color: var(--choc); }
   .modal p { margin: 0 0 14px; font-size: 14px; color: #5C4332; line-height: 1.45; }
   .modal code {
-    display: block; background: #F5EDE4; border: 1px solid var(--border);
+    display: block; background: #F5EDE4; border: 1px solid var(--latte);
     border-radius: 8px; padding: 8px 10px; font-size: 12.5px; margin-bottom: 16px;
     color: var(--choc); user-select: all;
   }
+  .modal textarea {
+    width: 100%; min-height: 120px; border: 1px solid var(--latte);
+    border-radius: 10px; padding: 10px; margin-bottom: 14px;
+    resize: vertical; background: var(--milk); color: var(--choc);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; outline: none;
+  }
   .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
   .btn-sec {
-    background: #EFE4D8; color: var(--choc); border: 1px solid var(--border);
+    background: #EFE4D8; color: var(--choc); border: 1px solid var(--latte);
     border-radius: 10px; padding: 10px 14px; font-size: 14px; cursor: pointer;
   }
 </style>
@@ -132,6 +139,17 @@
     <div class="modal-actions">
       <button class="btn-sec" id="closeBrowserModal" type="button">Закрыть</button>
       <button id="installBrowserBtn" type="button">Скачать браузер</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="cookieModal">
+  <div class="modal">
+    <h2>Закрытый вариант</h2>
+    <p>Для этого варианта нужна авторизация. Вставь JSON кук с sdamgia.ru (например, из Cookie-Editor):</p>
+    <textarea id="cookiesInput" placeholder='[{"name": "atoken", ...}]'></textarea>
+    <div class="modal-actions">
+      <button class="btn-sec" id="closeCookieModal" type="button">Закрыть</button>
+      <button id="parseClosedBtn" type="button">Парсить с куками</button>
     </div>
   </div>
 </div>
@@ -201,6 +219,161 @@ installBrowserBtn.onclick = async () => {
   }
 };
 
+const cookieModal = document.getElementById('cookieModal');
+const cookiesInput = document.getElementById('cookiesInput');
+const parseClosedBtn = document.getElementById('parseClosedBtn');
+document.getElementById('closeCookieModal').onclick = () => cookieModal.classList.remove('open');
+
+function renderResult(data) {
+  if (data.warnings && data.warnings.length) {
+    data.warnings.forEach(w => showToast('Проверка', w));
+  }
+  subj.textContent = data.subject;
+  list.innerHTML = '';
+
+  const p1 = data.items.filter(it => it.part === 1);
+  const p2 = data.items.filter(it => it.part === 2);
+
+  if (p1.length) {
+    const h = document.createElement('div');
+    h.className = 'sec-title';
+    h.textContent = 'Часть 1';
+    list.appendChild(h);
+    const grid = document.createElement('div');
+    grid.className = 'list';
+    p1.forEach(it => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `<span class="num">${it.num}.</span><span class="${it.answer ? 'ans' : 'empty'}">${it.answer || 'нет ответа'}</span>`;
+      grid.appendChild(div);
+    });
+    list.appendChild(grid);
+
+    const p1Fallback = p1.filter(it => !it.answer && it.image);
+    if (p1Fallback.length) {
+      const fh = document.createElement('div');
+      fh.className = 'sec-title';
+      fh.textContent = 'Часть 1 (без ответа в банке)';
+      list.appendChild(fh);
+      const fwrap = document.createElement('div');
+      fwrap.className = 'p2-list';
+      p1Fallback.forEach(it => {
+        const box = document.createElement('div');
+        box.className = 'p2-card';
+        const head = document.createElement('div');
+        head.className = 'p2-head';
+        const num = document.createElement('span');
+        num.className = 'p2-num';
+        num.textContent = `Номер ${it.num}`;
+        head.appendChild(num);
+        const btnCopy = document.createElement('button');
+        btnCopy.type = 'button';
+        btnCopy.className = 'copy-img';
+        btnCopy.textContent = 'Копировать';
+        btnCopy.onclick = async () => {
+          try {
+            const res = await fetch(it.image);
+            const blob = await res.blob();
+            await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+            btnCopy.textContent = 'Скопировано';
+            setTimeout(() => btnCopy.textContent = 'Копировать', 1200);
+          } catch (err) {
+            showToast('Буфер обмена', 'Не удалось скопировать картинку');
+          }
+        };
+        head.appendChild(btnCopy);
+        box.appendChild(head);
+        const img = document.createElement('img');
+        img.className = 'p2-img';
+        img.src = it.image;
+        box.appendChild(img);
+        fwrap.appendChild(box);
+      });
+      list.appendChild(fwrap);
+    }
+  }
+
+  if (p2.length) {
+    const h = document.createElement('div');
+    h.className = 'sec-title';
+    h.textContent = 'Часть 2';
+    list.appendChild(h);
+    const wrap2 = document.createElement('div');
+    wrap2.className = 'p2-list';
+    p2.forEach(it => {
+      const box = document.createElement('div');
+      box.className = 'p2-card';
+      const head = document.createElement('div');
+      head.className = 'p2-head';
+      const num = document.createElement('span');
+      num.className = 'p2-num';
+      num.textContent = `Номер ${it.num}`;
+      head.appendChild(num);
+      if (it.image) {
+        const btnCopy = document.createElement('button');
+        btnCopy.type = 'button';
+        btnCopy.className = 'copy-img';
+        btnCopy.textContent = 'Копировать';
+        btnCopy.onclick = async () => {
+          try {
+            const res = await fetch(it.image);
+            const blob = await res.blob();
+            await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+            btnCopy.textContent = 'Скопировано';
+            setTimeout(() => btnCopy.textContent = 'Копировать', 1200);
+          } catch (err) {
+            showToast('Буфер обмена', 'Не удалось скопировать картинку');
+          }
+        };
+        head.appendChild(btnCopy);
+      }
+      box.appendChild(head);
+      if (it.image) {
+        const img = document.createElement('img');
+        img.className = 'p2-img';
+        img.src = it.image;
+        box.appendChild(img);
+      } else {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'не удалось снять скриншот';
+        box.appendChild(empty);
+      }
+      wrap2.appendChild(box);
+    });
+    list.appendChild(wrap2);
+  }
+  card.style.display = 'block';
+}
+
+parseClosedBtn.onclick = async () => {
+  const url = document.getElementById('url').value.trim();
+  const cookies = cookiesInput.value.trim();
+  if (!cookies) {
+    showToast('Куки', 'Вставь JSON кук');
+    return;
+  }
+  localStorage.setItem('sdamgia_cookies', cookies);
+  parseClosedBtn.disabled = true;
+  parseClosedBtn.textContent = 'Парсим...';
+  try {
+    const r = await fetch('/api/parse-closed', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url, cookies})
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Неизвестная ошибка, связанная с сайтом');
+    cookieModal.classList.remove('open');
+    renderResult(data);
+  } catch (ex) {
+    showToast('Ошибка', ex.message || 'Неизвестная ошибка, связанная с сайтом');
+  } finally {
+    parseClosedBtn.disabled = false;
+    parseClosedBtn.textContent = 'Парсить с куками';
+  }
+};
+
 f.onsubmit = async (e) => {
   e.preventDefault();
   toasts.innerHTML = '';
@@ -214,83 +387,14 @@ f.onsubmit = async (e) => {
       body: JSON.stringify({url: document.getElementById('url').value.trim()})
     });
     const data = await r.json();
+    if (r.status === 401 && data.detail === 'AUTH_REQUIRED') {
+      cookiesInput.value = localStorage.getItem('sdamgia_cookies') || '';
+      cookieModal.classList.add('open');
+      showToast('Закрытый вариант', 'Нужны куки с sdamgia.ru', 'info');
+      return;
+    }
     if (!r.ok) throw new Error(data.detail || 'Неизвестная ошибка, связанная с сайтом');
-    if (data.warnings && data.warnings.length) {
-      data.warnings.forEach(w => showToast('Проверка', w));
-    }
-    subj.textContent = data.subject;
-    list.innerHTML = '';
-
-    const p1 = data.items.filter(it => it.part === 1);
-    const p2 = data.items.filter(it => it.part === 2);
-
-    if (p1.length) {
-      const h = document.createElement('div');
-      h.className = 'sec-title';
-      h.textContent = 'Часть 1';
-      list.appendChild(h);
-      const grid = document.createElement('div');
-      grid.className = 'list';
-      p1.forEach(it => {
-        const div = document.createElement('div');
-        div.className = 'item';
-        div.innerHTML = `<span class="num">${it.num}.</span><span class="${it.answer ? 'ans' : 'empty'}">${it.answer || 'нет ответа'}</span>`;
-        grid.appendChild(div);
-      });
-      list.appendChild(grid);
-    }
-
-    if (p2.length) {
-      const h = document.createElement('div');
-      h.className = 'sec-title';
-      h.textContent = 'Часть 2';
-      list.appendChild(h);
-      const wrap2 = document.createElement('div');
-      wrap2.className = 'p2-list';
-      p2.forEach(it => {
-        const box = document.createElement('div');
-        box.className = 'p2-card';
-        const head = document.createElement('div');
-        head.className = 'p2-head';
-        const num = document.createElement('span');
-        num.className = 'p2-num';
-        num.textContent = `Номер ${it.num}`;
-        head.appendChild(num);
-        if (it.image) {
-          const btnCopy = document.createElement('button');
-          btnCopy.type = 'button';
-          btnCopy.className = 'copy-img';
-          btnCopy.textContent = 'Копировать';
-          btnCopy.onclick = async () => {
-            try {
-              const res = await fetch(it.image);
-              const blob = await res.blob();
-              await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
-              btnCopy.textContent = 'Скопировано';
-              setTimeout(() => btnCopy.textContent = 'Копировать', 1200);
-            } catch (err) {
-              showToast('Буфер обмена', 'Не удалось скопировать картинку');
-            }
-          };
-          head.appendChild(btnCopy);
-        }
-        box.appendChild(head);
-        if (it.image) {
-          const img = document.createElement('img');
-          img.className = 'p2-img';
-          img.src = it.image;
-          box.appendChild(img);
-        } else {
-          const empty = document.createElement('div');
-          empty.className = 'empty';
-          empty.textContent = 'не удалось снять скриншот';
-          box.appendChild(empty);
-        }
-        wrap2.appendChild(box);
-      });
-      list.appendChild(wrap2);
-    }
-    card.style.display = 'block';
+    renderResult(data);
   } catch (ex) {
     showToast('Ошибка', ex.message || 'Неизвестная ошибка, связанная с сайтом');
   } finally {

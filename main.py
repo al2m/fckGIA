@@ -7,6 +7,7 @@ from pydantic import BaseModel
 import uvicorn
 
 from parser import parse_sdamgia
+from closed_parser import parse_closed_sdamgia
 from updater import check_for_update
 
 app = FastAPI(title="SdamGIA Parser")
@@ -16,6 +17,11 @@ _UPDATE_INFO = check_for_update(Path(sys.executable))
 
 class ParseReq(BaseModel):
     url: str
+
+
+class ClosedParseReq(BaseModel):
+    url: str
+    cookies: str
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -56,6 +62,11 @@ def api_install_browser():
 @app.post("/api/parse")
 def api_parse(req: ParseReq):
     return parse_sdamgia(req.url)
+
+
+@app.post("/api/parse-closed")
+def api_parse_closed(req: ClosedParseReq):
+    return parse_closed_sdamgia(req.url, req.cookies)
 
 
 if __name__ == "__main__":
